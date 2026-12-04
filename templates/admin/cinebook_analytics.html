@@ -1,0 +1,93 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+{% block title %}CINEBOOK Business Analytics{% endblock %}
+{% block extrastyle %}
+{{ block.super }}
+<style>
+.cine-analytics{color:var(--body-fg,#222);max-width:1500px}
+.cine-analytics .hero{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin:12px 0 22px}
+.cine-analytics .hero h1{margin:0 0 6px;font-size:26px}
+.cine-analytics .muted{color:var(--body-quiet-color,#666);font-size:13px}
+.cine-analytics .filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;background:var(--darkened-bg,#f8f8f8);border:1px solid var(--hairline-color,#ddd);border-radius:10px;padding:14px;margin-bottom:18px}
+.cine-analytics .filters label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.cine-analytics .filters input,.cine-analytics .filters select{padding:7px 9px;min-height:34px;border:1px solid var(--border-color,#bbb);border-radius:6px;background:var(--body-bg,#fff);color:var(--body-fg,#222)}
+.cine-analytics .btn{display:inline-block;padding:9px 13px;border-radius:6px;background:var(--button-bg,#417690);color:var(--button-fg,#fff)!important;text-decoration:none;font-weight:600;border:0;cursor:pointer}
+.cine-analytics .btn.secondary{background:var(--close-button-bg,#666)}
+.cine-analytics .cards{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:12px;margin:18px 0}
+.cine-analytics .metric{border:1px solid var(--hairline-color,#ddd);background:var(--darkened-bg,#f8f8f8);border-radius:10px;padding:15px;min-width:0}
+.cine-analytics .metric .label{font-size:12px;color:var(--body-quiet-color,#666);margin-bottom:8px}
+.cine-analytics .metric .value{font-size:23px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.cine-analytics .metric .sub{font-size:12px;color:var(--body-quiet-color,#666);margin-top:6px}
+.cine-analytics .section{border:1px solid var(--hairline-color,#ddd);border-radius:10px;margin:18px 0;overflow:hidden}
+.cine-analytics .section h2{font-size:17px;margin:0;padding:14px 16px;background:var(--darkened-bg,#f8f8f8);border-bottom:1px solid var(--hairline-color,#ddd)}
+.cine-analytics .section .inner{padding:12px 16px}
+.cine-analytics .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cine-analytics table{width:100%;border-collapse:collapse}
+.cine-analytics th,.cine-analytics td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--hairline-color,#ddd);vertical-align:middle}
+.cine-analytics th{font-size:12px;color:var(--body-quiet-color,#666)}
+.cine-analytics tr:last-child td{border-bottom:0}
+.cine-analytics .bar{height:7px;background:var(--hairline-color,#ddd);border-radius:8px;overflow:hidden;min-width:80px}
+.cine-analytics .bar span{display:block;height:100%;background:var(--button-bg,#417690);border-radius:8px}
+.cine-analytics .empty{padding:18px;text-align:center;color:var(--body-quiet-color,#666)}
+.cine-analytics .status-note{padding:10px 13px;border-left:4px solid var(--button-bg,#417690);background:var(--darkened-bg,#f8f8f8);margin:12px 0;font-size:13px}
+@media(max-width:1100px){.cine-analytics .cards{grid-template-columns:repeat(3,minmax(140px,1fr))}.cine-analytics .split{grid-template-columns:1fr}}
+@media(max-width:650px){.cine-analytics .cards{grid-template-columns:repeat(2,minmax(120px,1fr))}.cine-analytics .metric .value{font-size:18px}.cine-analytics .section .inner{overflow-x:auto}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="cine-analytics">
+  <div class="hero">
+    <div><h1>CINEBOOK Business Analytics</h1><div class="muted">Revenue, bookings, occupancy, refunds and customer growth</div></div>
+    <a class="btn" href="{{ csv_url }}">Export CSV report</a>
+  </div>
+  {% if filter_error %}<div class="status-note">{{ filter_error }}</div>{% endif %}
+  <form class="filters" method="get">
+    <div><label for="range">Quick range</label><select id="range" name="range"><option value="today" {% if selected_range == 'today' %}selected{% endif %}>Today</option><option value="7d" {% if selected_range == '7d' %}selected{% endif %}>Last 7 days</option><option value="30d" {% if selected_range == '30d' or selected_range == '' %}selected{% endif %}>Last 30 days</option><option value="month" {% if selected_range == 'month' %}selected{% endif %}>This month</option><option value="year" {% if selected_range == 'year' %}selected{% endif %}>This year</option><option value="custom" {% if selected_range == 'custom' %}selected{% endif %}>Custom dates</option></select></div>
+    <div><label for="start">Start date</label><input id="start" type="date" name="start" value="{{ start_date|date:'Y-m-d' }}"></div>
+    <div><label for="end">End date</label><input id="end" type="date" name="end" value="{{ end_date|date:'Y-m-d' }}"></div>
+    <button class="btn" type="submit">Apply filters</button>
+  </form>
+  <div class="muted">Selected range: {{ start_date|date:'M d, Y' }} – {{ end_date|date:'M d, Y' }}. Revenue includes eligible captured payments and subtracts recorded refunds. Duplicate or refund-review captures are excluded.</div>
+
+  <div class="cards">
+    <div class="metric"><div class="label">Selected net revenue</div><div class="value">₹{{ revenue.selected.net|floatformat:2|intcomma }}</div><div class="sub">{{ revenue.selected.payments }} eligible captured payments</div></div>
+    <div class="metric"><div class="label">Bookings</div><div class="value">{{ booking_summary.total|intcomma }}</div><div class="sub">{{ booking_summary.confirmed }} confirmed</div></div>
+    <div class="metric"><div class="label">Confirmed tickets</div><div class="value">{{ booking_summary.tickets|intcomma }}</div><div class="sub">Selected booking period</div></div>
+    <div class="metric"><div class="label">Cancellation rate</div><div class="value">{% if booking_summary.total %}{{ cancellation_rate_pct|floatformat:2 }}%{% else %}0{% endif %}</div><div class="sub">{{ booking_summary.cancelled }} cancelled bookings</div></div>
+    <div class="metric"><div class="label">New users</div><div class="value">{{ user_summary.new_users|intcomma }}</div><div class="sub">Joined in selected range</div></div>
+  </div>
+
+  <div class="section"><h2>Revenue summary</h2><div class="inner"><table><thead><tr><th>Period</th><th>Captured</th><th>Refunded</th><th>Net revenue</th><th>Payments</th></tr></thead><tbody>
+  <tr><td>Today</td><td>₹{{ revenue.today.captured|floatformat:2|intcomma }}</td><td>₹{{ revenue.today.refunds|floatformat:2|intcomma }}</td><td><strong>₹{{ revenue.today.net|floatformat:2|intcomma }}</strong></td><td>{{ revenue.today.payments }}</td></tr>
+  <tr><td>This week</td><td>₹{{ revenue.week.captured|floatformat:2|intcomma }}</td><td>₹{{ revenue.week.refunds|floatformat:2|intcomma }}</td><td><strong>₹{{ revenue.week.net|floatformat:2|intcomma }}</strong></td><td>{{ revenue.week.payments }}</td></tr>
+  <tr><td>This month</td><td>₹{{ revenue.month.captured|floatformat:2|intcomma }}</td><td>₹{{ revenue.month.refunds|floatformat:2|intcomma }}</td><td><strong>₹{{ revenue.month.net|floatformat:2|intcomma }}</strong></td><td>{{ revenue.month.payments }}</td></tr>
+  <tr><td>This year</td><td>₹{{ revenue.year.captured|floatformat:2|intcomma }}</td><td>₹{{ revenue.year.refunds|floatformat:2|intcomma }}</td><td><strong>₹{{ revenue.year.net|floatformat:2|intcomma }}</strong></td><td>{{ revenue.year.payments }}</td></tr>
+  <tr><td>Selected range</td><td>₹{{ revenue.selected.captured|floatformat:2|intcomma }}</td><td>₹{{ revenue.selected.refunds|floatformat:2|intcomma }}</td><td><strong>₹{{ revenue.selected.net|floatformat:2|intcomma }}</strong></td><td>{{ revenue.selected.payments }}</td></tr>
+  </tbody></table></div></div>
+
+  <div class="section"><h2>Booking trends</h2><div class="inner"><table><thead><tr><th>Period</th><th>Bookings</th><th>Confirmed</th><th>Cancelled</th><th>Trend</th></tr></thead><tbody>
+  {% for row in booking_trend %}<tr><td>{{ row.label }}</td><td>{{ row.bookings|intcomma }}</td><td>{{ row.confirmed|intcomma }}</td><td>{{ row.cancelled|intcomma }}</td><td><div class="bar"><span style="width:{{ row.bar_pct }}%"></span></div></td></tr>{% empty %}<tr><td colspan="5" class="empty">No booking activity in this range.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+
+  <div class="section"><h2>Theater occupancy</h2><div class="inner"><div class="muted">Occupancy is confirmed tickets divided by the CINEBOOK seat-map capacity for showtimes in the selected show-date range. The current seat map contains 100 seats (10 rows × 10 seats) per showtime.</div><table><thead><tr><th>Theater / City</th><th>Shows</th><th>Booked</th><th>Capacity estimate</th><th>Occupancy</th></tr></thead><tbody>
+  {% for row in occupancy %}<tr><td>{{ row.label }}</td><td>{{ row.shows }}</td><td>{{ row.booked }}</td><td>{{ row.capacity }}</td><td><strong>{{ row.occupancy_pct|floatformat:2 }}%</strong><div class="bar"><span style="width:{{ row.occupancy_bar_pct }}%"></span></div></td></tr>{% empty %}<tr><td colspan="5" class="empty">No showtimes in this date range.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+
+  <div class="split">
+    <div class="section"><h2>Most booked movies</h2><div class="inner"><table><thead><tr><th>Movie</th><th>Tickets</th><th>Bookings</th><th>Revenue</th></tr></thead><tbody>{% for row in top_movies %}<tr><td>{{ row.showtime__movie__title }}</td><td>{{ row.tickets }}</td><td>{{ row.bookings }}</td><td>₹{{ row.revenue|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">No confirmed bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="section"><h2>Top-performing theaters</h2><div class="inner"><table><thead><tr><th>Theater</th><th>Revenue</th><th>Bookings</th><th>Tickets</th></tr></thead><tbody>{% for row in top_theaters %}<tr><td>{{ row.label }}</td><td>₹{{ row.revenue|floatformat:2|intcomma }}</td><td>{{ row.bookings }}</td><td>{{ row.tickets }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">No confirmed bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+
+  <div class="split">
+    <div class="section"><h2>Peak booking hours</h2><div class="inner"><table><thead><tr><th>Hour</th><th>Bookings</th><th>Tickets</th></tr></thead><tbody>{% for row in peak_hours %}<tr><td>{{ row.hour_label }}</td><td>{{ row.bookings }}</td><td>{{ row.tickets }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No booking activity.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="section"><h2>Cancellation and refund statistics</h2><div class="inner"><table><tbody>
+      <tr><td>Cancelled bookings</td><td>{{ booking_summary.cancelled|intcomma }}</td></tr><tr><td>Cancelled booking amount</td><td>₹{{ booking_summary.cancelled_amount|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Refunds processed</td><td>{{ refund_summary.processed_count }} (₹{{ refund_summary.processed_amount|floatformat:2|intcomma }})</td></tr><tr><td>Refunds pending</td><td>{{ refund_summary.pending_count }} (₹{{ refund_summary.pending_amount|floatformat:2|intcomma }})</td></tr><tr><td>Refund failures</td><td>{{ refund_summary.failed_count }}</td></tr><tr><td>Captured payments requiring review</td><td>{{ refund_summary.review_count }} (₹{{ refund_summary.review_amount|floatformat:2|intcomma }})</td></tr>
+    </tbody></table><div class="muted">Refund figures reflect the refund status and amount recorded on each payment transaction. Mark refunds in the transaction record after the gateway refund is verified.</div></div></div>
+  </div>
+
+  <div class="section"><h2>User growth</h2><div class="inner"><table><thead><tr><th>Period</th><th>New users</th><th>Trend</th></tr></thead><tbody>{% for row in user_growth %}<tr><td>{{ row.label }}</td><td>{{ row.users|intcomma }}</td><td><div class="bar"><span style="width:{{ row.bar_pct }}%"></span></div></td></tr>{% empty %}<tr><td colspan="3" class="empty">No new users in this range.</td></tr>{% endfor %}</tbody></table></div></div>
+
+  <div class="muted">Analytics are computed with Django ORM aggregates/grouped queries. Raw booking records are not loaded into Python for dashboard metrics.</div>
+</div>
+{% endblock %}

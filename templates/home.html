@@ -1,0 +1,471 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CINEBOOK | Discover Movies</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="/" class="logo">CINE<span>BOOK</span></a>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="#movies">Movies</a>
+        <a href="#popular">Popular</a>
+        {% if user.is_authenticated %}<a href="{% url 'profile' %}">My Profile / Payments</a>{% else %}<a href="{% url 'login' %}">Login</a>{% endif %}
+    </nav>
+
+    {% if user.is_staff %}<a href="/admin/" class="admin-link">Staff Dashboard</a>{% endif %}
+</header>
+
+<section class="hero">
+    <div class="hero-content">
+        <span class="tag">CINEBOOK ORIGINAL EXPERIENCE</span>
+        <h1>Discover Your<br>Next Favourite Movie.</h1>
+        <p>Explore amazing stories, discover movies and get ready for your next cinema experience.</p>
+
+        <div class="hero-buttons">
+            <a href="#movies" class="btn-primary">Explore Movies</a>
+            <a href="#popular" class="btn-secondary">Popular Movies</a>
+        </div>
+    </div>
+</section>
+
+<section class="movie-section" id="movies">
+
+
+    <!-- Movie Search, Genre and Language Filters -->
+    <form method="GET" action="/" class="search-form" id="movie-search-form">
+
+        <div class="search-wrapper">
+            <input
+                type="search"
+                name="q"
+                id="movie-search"
+                placeholder="Search your favourite movies..."
+                value="{{ query|default:'' }}"
+                autocomplete="off"
+            >
+
+            <div id="suggestion-box"
+                class="suggestion-box"
+                role="listbox"></div>
+        </div>
+
+        <!-- Genre Filter -->
+        <select name="genre">
+            <option value="">All Genres</option>
+
+            {% for genre in genres %}
+                <option value="{{ genre.id }}"
+                    {% if selected_genre == genre.id|stringformat:"s" %}selected{% endif %}>
+                    {{ genre.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Language Filter -->
+        <select name="language">
+            <option value="">All Languages</option>
+
+            {% for language in languages %}
+                <option value="{{ language }}"
+                    {% if selected_language == language %}selected{% endif %}>
+                    {{ language }}
+                </option>
+            {% endfor %}
+        </select>
+
+
+        <!-- Exact Release Date Filter -->
+        <input
+            type="date"
+            name="release_date"
+            aria-label="Release date"
+            value="{{ selected_release_date }}"
+        >
+
+        <!-- Minimum Rating Filter -->
+        <select name="rating_min" aria-label="Minimum rating">
+            <option value="">Any Rating</option>
+            <option value="6" {% if selected_rating == "6" %}selected{% endif %}>6+ Rating</option>
+            <option value="7" {% if selected_rating == "7" %}selected{% endif %}>7+ Rating</option>
+            <option value="8" {% if selected_rating == "8" %}selected{% endif %}>8+ Rating</option>
+            <option value="9" {% if selected_rating == "9" %}selected{% endif %}>9+ Rating</option>
+        </select>
+
+        <!-- Release Year Filter -->
+        <select name="release_year">
+            <option value="">All Release Years</option>
+
+            {% for year in release_years %}
+                <option value="{{ year.year }}"
+                    {% if selected_release_year == year.year|stringformat:"s" %}selected{% endif %}>
+                    {{ year.year }}
+                </option>
+            {% endfor %}
+        </select>
+
+
+
+        <!-- City Filter -->
+        <select name="city">
+            <option value="">All Cities</option>
+            {% for city in cities %}
+                <option value="{{ city.id }}"
+                    {% if selected_city == city.id|stringformat:"s" %}selected{% endif %}>
+                    {{ city.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Theatre Filter -->
+        <select name="theater">
+            <option value="">All Theatres</option>
+            {% for theater in theaters %}
+                <option value="{{ theater.id }}"
+                    {% if selected_theater == theater.id|stringformat:"s" %}selected{% endif %}>
+                    {{ theater.name }} - {{ theater.city.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Show Date Filter -->
+        <input
+            type="date"
+            name="show_date"
+            value="{{ selected_date }}"
+        >
+
+        <!-- Show Time Filter -->
+        <select name="show_time">
+            <option value="">All Show Times</option>
+            {% for show_time in show_times %}
+                <option value="{{ show_time|time:'H:i' }}"
+                    {% if selected_time == show_time|time:'H:i' %}selected{% endif %}>
+                    {{ show_time|time:'h:i A' }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Sorting -->
+        <select name="sort">
+            <option value="popularity"
+                {% if sort_by == 'popularity' %}selected{% endif %}>
+                Most Popular
+            </option>
+
+            <option value="rating"
+                {% if sort_by == 'rating' %}selected{% endif %}>
+                Highest Rated
+            </option>
+
+            <option value="newest"
+                {% if sort_by == 'newest' %}selected{% endif %}>
+                Newest Releases
+            </option>
+
+            <option value="price_low"
+                {% if sort_by == 'price_low' %}selected{% endif %}>
+                Price: Low to High
+            </option>
+
+            <option value="price_high"
+                {% if sort_by == 'price_high' %}selected{% endif %}>
+                Price: High to Low
+            </option>
+        </select>
+
+
+
+        <button type="submit">Search</button>
+
+    </form>
+
+
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">EXPLORE COLLECTION</span>
+            <h2>Now Showing</h2>
+        </div>
+
+        <span class="movie-count">
+            {{ result_count }} Movies Found
+        </span>
+    </div>
+
+    {% if query %}
+        <p class="search-message">
+            Search results for "{{ query }}" — {{ result_count }} found
+        </p>
+    {% endif %}
+
+    <!-- Movie Cards -->
+    <div class="movie-grid">
+
+        {% for movie in movies %}
+
+            <article class="movie-card">
+
+                {% if movie.poster %}
+                    <img
+                        src="{{ movie.poster }}"
+                        alt="{{ movie.title }}"
+                        class="poster"
+                        loading="lazy"
+                    >
+                {% else %}
+                    <div class="poster-placeholder">🎬</div>
+                {% endif %}
+
+                <div class="movie-info">
+
+                    <div class="movie-rating">
+                        ★ {{ movie.rating }}/10
+                    </div>
+
+                    <h3>{{ movie.title }}</h3>
+
+                    <p>
+                        {{ movie.language }} · {{ movie.duration }} min
+                    </p>
+
+                    <p class="movie-description">
+                        {{ movie.description }}
+                    </p>
+
+                    <a href="{% url 'movie_detail' movie.id %}" class="movie-button">
+                        Explore Movie
+                    </a>
+                    <a href="{% url 'movie_detail' movie.id %}#reviews" class="movie-button movie-reviews-link">
+                        Reviews
+                    </a>
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="no-movies">
+                <h3>No movies found!</h3>
+                <p>Try searching with another movie title.</p>
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- Movie Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+            <a href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                Previous
+            </a>
+        {% endif %}
+
+        <span>
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.next_page_number }}">
+                Next
+            </a>
+        {% endif %}
+
+    </div>
+    {% endif %}
+
+
+    {% if recently_viewed %}
+    <section class="recommendation-section">
+        <h2>Recently Viewed</h2>
+
+        <div class="movie-grid">
+            {% for movie in recently_viewed %}
+            <article class="movie-card">
+                {% if movie.poster %}
+                    <img src="{{ movie.poster }}" class="poster"
+                        alt="{{ movie.title }}">
+                {% endif %}
+                <div class="movie-info">
+                    <h3>{{ movie.title }}</h3>
+                    <p>★ {{ movie.rating }}/10</p>
+                    <a href="{% url 'movie_detail' movie.id %}"
+                    class="movie-button">Explore Movie</a>
+                    <a href="{% url 'movie_detail' movie.id %}#reviews"
+                    class="movie-button movie-reviews-link">Reviews</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="recommendation-section">
+        <h2>Recommended For You</h2>
+
+        <div class="movie-grid">
+            {% for movie in recommendations %}
+            <article class="movie-card">
+                {% if movie.poster %}
+                    <img src="{{ movie.poster }}" class="poster"
+                        alt="{{ movie.title }}">
+                {% endif %}
+                <div class="movie-info">
+                    <h3>{{ movie.title }}</h3>
+                    <p>★ {{ movie.rating }}/10</p>
+                    <a href="{% url 'movie_detail' movie.id %}"
+                    class="movie-button">Explore Movie</a>
+                    <a href="{% url 'movie_detail' movie.id %}#reviews"
+                    class="movie-button movie-reviews-link">Reviews</a>
+                </div>
+            </article>
+            {% empty %}
+                <p>Explore movies to get recommendations!</p>
+            {% endfor %}
+        </div>
+    </section>
+
+
+</section>
+
+<footer>
+    <a href="/" class="logo">CINE<span>BOOK</span></a>
+    <p>Your next movie experience starts here.</p>
+    <small>© 2026 CINEBOOK. All rights reserved.</small>
+</footer>
+
+
+<!-- Live Movie Search JavaScript -->
+<script>
+const searchInput = document.getElementById('movie-search');
+const suggestionBox = document.getElementById('suggestion-box');
+const searchForm = document.getElementById('movie-search-form');
+
+let searchTimeout;
+let currentController = null;
+
+searchInput.addEventListener('input', function () {
+
+    clearTimeout(searchTimeout);
+
+    if (currentController) {
+        currentController.abort();
+    }
+
+    const query = this.value.trim();
+
+    if (query.length < 2) {
+        suggestionBox.innerHTML = '';
+        suggestionBox.style.display = 'none';
+        return;
+    }
+
+    searchTimeout = setTimeout(async function () {
+
+        currentController = new AbortController();
+
+        try {
+
+            const response = await fetch(
+                `{% url 'movie_suggestions' %}?q=${encodeURIComponent(query)}`,
+                { signal: currentController.signal }
+            );
+
+            if (!response.ok) {
+                throw new Error('Search request failed');
+            }
+
+            const data = await response.json();
+
+            suggestionBox.innerHTML = '';
+
+            if (data.results.length === 0) {
+
+                const emptyMessage = document.createElement('div');
+                emptyMessage.className = 'suggestion-item';
+                emptyMessage.textContent = 'No movies found';
+
+                suggestionBox.appendChild(emptyMessage);
+
+            } else {
+
+                data.results.forEach(movie => {
+
+                    const item = document.createElement('div');
+                    item.className = 'suggestion-item';
+                    item.setAttribute('role', 'option');
+
+                    if (movie.poster) {
+
+                        const img = document.createElement('img');
+                        img.src = movie.poster;
+                        img.alt = movie.title;
+
+                        item.appendChild(img);
+                    }
+
+                    const details = document.createElement('span');
+
+                    details.textContent =
+                        `${movie.title} ★ ${movie.rating}/10`;
+
+                    item.appendChild(details);
+
+                    item.addEventListener('click', function () {
+
+                        searchInput.value = movie.title;
+                        suggestionBox.style.display = 'none';
+
+                        searchForm.submit();
+
+                    });
+
+                    suggestionBox.appendChild(item);
+
+                });
+            }
+
+            suggestionBox.style.display = 'block';
+
+        } catch (error) {
+
+            if (error.name !== 'AbortError') {
+                console.error('Movie search error:', error);
+            }
+
+        }
+
+    }, 250);
+
+});
+
+document.addEventListener('click', function (event) {
+
+    if (!event.target.closest('.search-wrapper')) {
+        suggestionBox.style.display = 'none';
+    }
+
+});
+
+searchInput.addEventListener('keydown', function (event) {
+
+    if (event.key === 'Escape') {
+        suggestionBox.style.display = 'none';
+    }
+
+});
+
+</script>
+
+</body>
+</html>

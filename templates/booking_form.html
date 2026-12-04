@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Seats | {{ movie.title }} | CINEBOOK</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    .seat-booking-wrap{max-width:980px;margin:28px auto;padding:clamp(16px,3vw,30px);color:#f8f8fb;background:#17171e;border:1px solid #34343d;border-radius:20px}
+    .seat-booking-wrap h1{margin:0 0 8px}.seat-booking-sub{color:#b9bac6;margin:0 0 22px}
+    .seat-booking-wrap form p{display:grid;gap:8px;margin:14px 0}.seat-booking-wrap label{font-weight:650}
+    .seat-booking-wrap input,.seat-booking-wrap select{width:100%;padding:12px;border-radius:9px;border:1px solid #4a4a55;background:#23232c;color:#fff}
+    .seat-map-panel{margin:22px 0;padding:16px;background:#202029;border-radius:14px;border:1px solid #3c3c47}
+    .seat-map-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+    .seat-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;color:#c6c6d0}.legend-item{display:flex;align-items:center;gap:6px}
+    .seat-dot{width:15px;height:15px;border-radius:5px;display:inline-block;border:1px solid #777}
+    .seat-dot.available{background:#30303a}.seat-dot.reserved{background:#b7791f}.seat-dot.booked{background:#666672}.seat-dot.mine{background:#e50914}
+    .screen-label{margin:22px auto 18px;width:min(80%,500px);padding:9px;text-align:center;border-radius:50% 50% 8px 8px;background:#d7d7e3;color:#222;box-shadow:0 8px 24px #bdbdff20;letter-spacing:3px;font-size:.8rem}
+    .seat-grid{display:grid;grid-template-columns:repeat(10,minmax(25px,1fr));gap:8px;max-width:680px;margin:auto}
+    .seat{min-height:34px;border:1px solid #555562;border-radius:7px;background:#30303a;color:#fff;font-size:.8rem;font-weight:700;cursor:pointer;transition:transform .12s,background .12s}
+    .seat:hover:not(:disabled){transform:translateY(-2px)}.seat.reserved{background:#9c681e;border-color:#d59b42}.seat.booked{background:#62626e;border-color:#777783;cursor:not-allowed}.seat.mine,.seat.selected{background:#e50914;border-color:#ff6168;color:#fff}.seat:disabled{opacity:.8}
+    .seat-summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;color:#ddd}.seat-status{min-height:24px;color:#ffd28b;margin-top:12px}
+    .seat-submit{display:block;width:100%;padding:14px;margin-top:20px;border:0;border-radius:10px;background:#e50914;color:white;font-weight:800;font-size:1rem;cursor:pointer}
+    .seat-back{display:inline-block;margin-top:18px;color:#ddd}.seat-error{color:#ff9e9e}
+    @media(max-width:560px){.seat-grid{gap:5px}.seat{min-height:30px;font-size:.7rem;border-radius:5px}.seat-map-panel{padding:10px}.seat-booking-wrap{margin:12px;border-radius:14px}}
+  </style>
+</head>
+<body>
+  <main class="seat-booking-wrap">
+    <h1>Choose Your Seats</h1>
+    <p class="seat-booking-sub">{{ movie.title }} · Select up to 10 seats. Your seats are held for 20 minutes while you complete payment.</p>
+    {% if form.non_field_errors %}<div class="seat-error">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="POST" id="seat-booking-form">
+      {% csrf_token %}
+      <p>{{ form.showtime.label_tag }} {{ form.showtime }} {{ form.showtime.errors }}</p>
+      <p>{{ form.guest_name.label_tag }} {{ form.guest_name }} {{ form.guest_name.errors }}</p>
+      <p>{{ form.guest_email.label_tag }} {{ form.guest_email }} {{ form.guest_email.errors }}</p>
+      {{ form.selected_seats }}
+      <p>{{ form.total_tickets.label_tag }} {{ form.total_tickets }} {{ form.total_tickets.errors }}</p>
+      {{ form.selected_seats.errors }}
+      <section class="seat-map-panel" aria-label="Interactive seat selection">
+        <div class="seat-map-top">
+          <strong>Live Seat Availability</strong>
+          <div class="seat-legend">
+            <span class="legend-item"><i class="seat-dot available"></i> Available</span>
+            <span class="legend-item"><i class="seat-dot mine"></i> Yours</span>
+            <span class="legend-item"><i class="seat-dot reserved"></i> Reserved</span>
+            <span class="legend-item"><i class="seat-dot booked"></i> Booked</span>
+          </div>
+        </div>
+        <div class="screen-label">SCREEN</div>
+        <div id="seat-grid" class="seat-grid" aria-live="polite"><p>Select a showtime to load seats.</p></div>
+        <div class="seat-summary"><span id="seat-count">0 seats selected</span><span id="seat-timer">Hold timer: --:--</span></div>
+        <div id="seat-status" class="seat-status" role="status">Choose a showtime first.</div>
+      </section>
+      <button type="submit" class="seat-submit">Continue to Secure Payment</button>
+    </form>
+    <a class="seat-back" href="{% url 'movie_detail' movie.id %}">← Back to Movie</a>
+  </main>
+  <script>
+  (() => {
+    const showtime = document.getElementById("id_showtime");
+    const grid = document.getElementById("seat-grid");
+    const selectedInput = document.getElementById("id_selected_seats");
+    const ticketInput = document.getElementById("id_total_tickets");
+    const countBox = document.getElementById("seat-count");
+    const timerBox = document.getElementById("seat-timer");
+    const statusBox = document.getElementById("seat-status");
+    const form = document.getElementById("seat-booking-form");
+    const csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
+    let selected = [];
+    let activeShowtime = "";
+    let holdExpiry = 0;
+    let busy = false;
+    let formSubmitting = false;
+    const submitButton = form.querySelector("button[type=submit]");
+
+    const setStatus = (message, error=false) => {
+      statusBox.textContent = message;
+      statusBox.classList.toggle("seat-error", error);
+    };
+    const syncFields = () => {
+      selectedInput.value = JSON.stringify(selected);
+      ticketInput.value = selected.length || 1;
+      countBox.textContent = `${selected.length} seat${selected.length === 1 ? "" : "s"} selected`;
+    };
+    const post = async (url, body) => {
+      const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrf},body:JSON.stringify(body)});
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || "Seat request failed.");
+      return data;
+    };
+    const render = (seats) => {
+      grid.innerHTML = "";
+      seats.forEach(seat => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `seat ${seat.status}${seat.mine ? " mine" : ""}${selected.includes(seat.label) ? " selected" : ""}`;
+        button.textContent = seat.label;
+        button.setAttribute("aria-label", `${seat.label}, ${seat.mine ? "your temporary reservation" : seat.status}`);
+        button.disabled = busy || (seat.status !== "available" && !seat.mine);
+        button.addEventListener("click", () => toggleSeat(seat));
+        grid.appendChild(button);
+      });
+    };
+    const loadSeats = async () => {
+      if (!showtime.value) { grid.innerHTML = "<p>Select a showtime to load seats.</p>"; return; }
+      const response = await fetch(`/showtime/${showtime.value}/seats/`);
+      const data = await response.json();
+      const previousSelectionCount = selected.length;
+      const previousExpiry = holdExpiry;
+      selected = data.seats.filter(seat => seat.mine).map(seat => seat.label);
+      holdExpiry = selected.length ? Math.min(...data.seats.filter(seat => seat.mine && seat.reserved_until).map(seat => new Date(seat.reserved_until).getTime())) : 0;
+      activeShowtime = showtime.value;
+      syncFields();
+      render(data.seats);
+      if (previousSelectionCount && previousExpiry && previousExpiry <= Date.now() && !selected.length) {
+        setStatus("Your 20-minute seat hold expired. Please select seats again.", true);
+      } else {
+        setStatus(selected.length ? "Your seats are temporarily held for 20 minutes. Continue to checkout to pay." : "Select available seats. Seats are reserved when you choose them.");
+      }
+    };
+    const toggleSeat = async seat => {
+      if (busy) return;
+      const next = selected.includes(seat.label) ? selected.filter(label => label !== seat.label) : [...selected, seat.label];
+      if (next.length > 10) { setStatus("You can select up to 10 seats.", true); return; }
+      busy = true; render(Array.from(grid.querySelectorAll("button.seat")).map(b => ({label:b.textContent,status:b.classList.contains("booked")?"booked":b.classList.contains("reserved")?"reserved":"available",mine:b.classList.contains("mine")})));
+      try {
+        const data = await post(`/showtime/${showtime.value}/seats/reserve/`, {seats:next});
+        selected = next;
+        holdExpiry = new Date(data.expires_at).getTime();
+        syncFields();
+        await loadSeats();
+        setStatus(data.message);
+      } catch (error) {
+        setStatus(error.message, true);
+        await loadSeats();
+      } finally { busy = false; await loadSeats(); }
+    };
+    showtime.addEventListener("change", async () => {
+      if (activeShowtime && activeShowtime !== showtime.value) {
+        try { await post(`/showtime/${activeShowtime}/seats/release/`, {}); } catch (_) {}
+      }
+      selected = []; holdExpiry = 0; syncFields();
+      try { await loadSeats(); } catch (error) { setStatus(error.message, true); }
+    });
+    form.addEventListener("submit", event => {
+      if (!showtime.value || selected.length < 1) { event.preventDefault(); setStatus("Select a showtime and at least one seat.", true); return; }
+      if (!holdExpiry || holdExpiry <= Date.now()) { event.preventDefault(); setStatus("Your 20-minute hold expired. Select your seats again.", true); return; }
+      // Prevent polling and the unload-release request from writing to SQLite
+      // concurrently with create_booking. The booking POST now owns the held seats.
+      formSubmitting = true;
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating secure payment…";
+      }
+      syncFields();
+    });
+    window.addEventListener("beforeunload", () => {
+      // A successful form submission navigates away but must NOT release seats:
+      // that release request races the booking POST and can cause SQLite lock errors.
+      if (!formSubmitting && activeShowtime && selected.length) {
+        fetch(`/showtime/${activeShowtime}/seats/release/`, {method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":csrf},body:"{}",keepalive:true}).catch(() => {});
+      }
+    });
+    // Refresh availability periodically so another user's reservation appears without a page reload.
+    setInterval(() => { if (showtime.value && !busy && !formSubmitting) loadSeats().catch(() => {}); }, 5000);
+    setInterval(() => {
+      if (!holdExpiry) { timerBox.textContent = "Hold timer: --:--"; return; }
+      const seconds = Math.max(0, Math.ceil((holdExpiry - Date.now()) / 1000));
+      timerBox.textContent = `Hold timer: ${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+      if (seconds === 0 && selected.length) { selected = []; holdExpiry = 0; syncFields(); loadSeats().catch(() => {}); setStatus("Your seat hold expired. Please select seats again.", true); }
+    }, 1000);
+    if (showtime.value) loadSeats().catch(error => setStatus(error.message, true));
+    syncFields();
+  })();
+  </script>
+</body>
+</html>

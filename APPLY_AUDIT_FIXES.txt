@@ -1,0 +1,27 @@
+CINEBOOK — APPLY THE AUDITED SOURCE FIXES
+
+This archive is a source-code patch based on the latest uploaded data(9).zip.
+It does NOT include your private .env, database, database backup, media, logs, or venv.
+
+1) Back up your existing CINEBOOK folder first.
+2) Stop Django in PowerShell (Ctrl+C).
+3) Keep your existing .env, db.sqlite3, db.sqlite3.backup and media folder.
+4) Extract this ZIP into your existing D:\Downloads\CINEBOOK folder and overwrite matching source files.
+5) In PowerShell:
+       python manage.py migrate
+       python manage.py check
+       python manage.py test movies
+6) The tests should report 90 tests passed.
+7) Re-register the maintenance task so the no-overlap setting is applied:
+       powershell -ExecutionPolicy Bypass -File .\scripts\register-payment-maintenance.ps1
+   Then confirm/enable the task in Task Scheduler. The maintenance runner now skips overlapping runs.
+8) Before testing Razorpay, revoke/rotate the key pair that was present in the uploaded ZIP. In your local .env, set a matching active Razorpay TEST Mode Key ID and Key Secret, plus the correct Webhook Secret. Do not send these values in chat.
+9) Start the server:
+       python manage.py runserver
+   Select seats and submit once. The booking page now avoids the unload-release race that could lock SQLite.
+
+Do not delete or reset db.sqlite3. Do not run makemigrations --merge again if the 0020_merge_20261127_1334 migration is already present. If your local folder has a different migration state, stop and share `python manage.py showmigrations movies` before changing migrations.
+
+LIMITS:
+- 90 automated Django tests passed in the audit environment, but this does not validate live Razorpay credentials, webhook delivery, your browser extensions, or production hosting.
+- If Razorpay still returns Authentication failed, use the same active Test Mode key pair that created the order; old orders may not authenticate after key rotation.

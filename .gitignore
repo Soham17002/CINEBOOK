@@ -1,0 +1,29 @@
+.env
+__pycache__/
+*.py[cod]
+*.log
+venv/
+.venv/
+db.sqlite3
+db.sqlite3.backup
+.pytest_cache/
+logs/
+
+# User-generated booking data and private media
+/media/
+
+# Python environments
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Local databases and backups
+*.sqlite3
+*.sqlite3-*
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

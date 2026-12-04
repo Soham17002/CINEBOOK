@@ -1,0 +1,154 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} | CINEBOOK</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .task3-wrap{max-width:1200px;margin:28px auto;padding:0 20px;color:#f4f4f4}
+        .task3-hero{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:30px;align-items:start}
+        .task3-poster{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;object-position:center;border-radius:14px;background:#111}
+        .task3-meta{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+        .task3-pill{background:#292929;border:1px solid #444;padding:6px 10px;border-radius:20px;font-size:.9rem}
+        .task3-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:20px 0;align-items:start}
+        .task3-gallery img{display:block;width:100%;height:auto;max-height:420px;aspect-ratio:16/9;object-fit:contain;object-position:center;border-radius:10px;background:#080808;border:1px solid #292929}
+        .task3-review-lock{background:#191919;border:1px solid #3a3a3a;border-radius:12px;padding:18px;margin:14px 0;max-width:760px}
+        .task3-review-lock p{margin:0 0 12px;color:#bbb}
+        .task3-review-lock .task3-btn{display:inline-block;margin-top:4px}
+        .task3-trailer{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:20px 0;background:#111}
+        .task3-trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+        .task3-section{margin:36px 0}.task3-section h2{margin-bottom:16px}
+        .task3-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:16px}
+        .task3-card{background:#191919;border:1px solid #303030;border-radius:12px;overflow:hidden;color:#fff;text-decoration:none}
+        .task3-card img{display:block;width:100%;height:240px;object-fit:contain;object-position:center;background:#101010;padding:6px}
+        .task3-card div{padding:10px}.task3-card h3{font-size:1rem;margin:0 0 6px}
+        .task3-review{background:#191919;border:1px solid #333;border-radius:12px;padding:16px;margin:12px 0}
+        .task3-gallery img{height:210px;aspect-ratio:16/9;object-fit:cover;transition:transform .2s ease,border-color .2s ease}
+        .task3-gallery a{display:block;min-width:0;border-radius:10px;overflow:hidden}
+        .task3-gallery a:hover img{transform:scale(1.025);border-color:#e50914}
+        .task3-review-jump{display:inline-flex;align-items:center;gap:7px;background:#292929;border:1px solid #555;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600}
+        .task3-review-jump:hover{background:#3a3a3a;border-color:#e50914;color:#fff}
+        #reviews{scroll-margin-top:24px;outline:none}
+        #reviews:focus{outline:2px solid #e50914;outline-offset:6px}
+        .task3-review-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+        .task3-verified{color:#9ee6b0;font-size:.8rem}.task3-form{max-width:700px;background:#191919;padding:18px;border-radius:12px;border:1px solid #333}
+        .task3-form input,.task3-form select,.task3-form textarea{width:100%;padding:11px;margin:7px 0 14px;background:#101010;color:#fff;border:1px solid #444;border-radius:8px;box-sizing:border-box}
+        .task3-btn{display:inline-block;background:#e50914;color:white;padding:10px 16px;border:0;border-radius:8px;text-decoration:none;cursor:pointer;margin:5px 5px 5px 0}
+        .task3-muted{color:#aaa}.task3-messages{margin:15px 0}.task3-message{padding:10px;background:#292929;border-radius:8px;margin:5px 0}
+        @media(max-width:700px){.task3-hero{grid-template-columns:1fr}.task3-poster{max-width:280px}.task3-card img{height:210px}}
+    </style>
+</head>
+<body>
+<header class="navbar">
+    <a href="/" class="logo">CINE<span>BOOK</span></a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="#reviews" class="task3-review-nav" aria-label="Jump to viewer reviews">Reviews</a>
+        {% if user.is_authenticated %}
+            <span>Hi, {{ user.username }}</span>
+            <form action="{% url 'logout' %}" method="post" style="display:inline">{% csrf_token %}<button class="task3-btn" type="submit">Logout</button></form>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a>
+            <a href="{% url 'register' %}">Register</a>
+        {% endif %}
+    </nav>
+</header>
+
+<main class="task3-wrap">
+    {% if messages %}<div class="task3-messages">{% for message in messages %}<div class="task3-message">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <section class="task3-hero">
+        <div>
+            {% if movie.poster %}<img class="task3-poster" src="{{ movie.poster }}" alt="{{ movie.title }} poster">{% endif %}
+            {% with primary=movie.gallery_images.all|first %}{% if primary and not movie.poster %}<img class="task3-poster" src="{{ primary.display_url }}" alt="{{ movie.title }} poster">{% endif %}{% endwith %}
+        </div>
+        <div>
+            <h1>{{ movie.title }}</h1>
+            <div class="task3-meta">
+                <span class="task3-pill">★ {% if movie.rating %}{{ movie.rating }}/10{% else %}Not rated yet{% endif %}</span>
+                <span class="task3-pill">{{ movie.age_certification }}</span>
+                <span class="task3-pill">{{ movie.genre.name }}</span>
+                <span class="task3-pill">{{ movie.language }}</span>
+                <span class="task3-pill">{{ movie.duration }} min</span>
+                <span class="task3-pill">{{ movie.release_date }}</span>
+            </div>
+            <p>{{ movie.description|linebreaks }}</p>
+            <p><strong>Cast:</strong>
+                {% for credit in movie.cast_credits.all %}{{ credit.cast_member.name }}{% if credit.character_name %} as {{ credit.character_name }}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="task3-muted">Cast details coming soon.</span>{% endfor %}
+            </p>
+            <a href="{% url 'create_booking' movie.id %}" class="task3-btn">Book Tickets</a>
+            {% if can_review %}<a href="#review-form" class="task3-review-jump" aria-label="Jump to write a review">★ Write a Review</a>{% else %}<a href="#reviews" class="task3-review-jump" aria-label="Jump to viewer reviews">★ View Reviews</a>{% endif %}
+            <a href="/" class="task3-btn">Back to Movies</a>
+        </div>
+    </section>
+
+    <section class="task3-section" id="movie-gallery"><h2>Movie Gallery</h2>
+        {% if movie.poster or movie.gallery_images.all %}<div class="task3-gallery">
+            {% if movie.poster %}<a href="{{ movie.poster }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ movie.title }} poster in new tab"><img src="{{ movie.poster }}" alt="{{ movie.title }} poster" loading="lazy"></a>{% endif %}
+            {% for image in movie.gallery_images.all %}{% if image.display_url %}<a href="{{ image.display_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ image.caption|default:movie.title }} in new tab"><img src="{{ image.display_url }}" alt="{{ image.caption|default:movie.title }}" loading="lazy" onerror="this.onerror=null;if(this.src.includes('/hq')){this.src=this.src.replace('/hq','/');}else{this.closest('a').hidden=true;}"></a>{% endif %}{% endfor %}
+        </div>
+        {% if not movie.gallery_images.all %}<p class="task3-muted">Poster displayed. Additional gallery stills can be added from Admin.</p>{% endif %}
+        {% else %}<p class="task3-muted">Gallery images will appear here when added by the movie administrator.</p>{% endif %}
+        {% if user.is_staff %}<p><a class="task3-btn" href="/admin/movies/movie/{{ movie.id }}/change/">Manage trailer, cast and gallery in Admin</a></p>{% endif %}
+    </section>
+
+    <section class="task3-section" id="movie-trailer"><h2>Official Trailer</h2>
+        {% if youtube_embed_url %}<div class="task3-trailer"><iframe src="{{ youtube_embed_url }}" title="{{ movie.title }} YouTube trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope, picture-in-picture, web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+        {% if trailer_watch_url %}<p><a class="task3-btn" href="{{ trailer_watch_url }}" target="_blank" rel="noopener noreferrer">Watch trailer on YouTube</a></p>{% endif %}
+        {% else %}<p class="task3-muted">Trailer has not been added yet. The administrator can add a YouTube trailer URL in Admin → Movies → {{ movie.title }} → Media.</p>{% if user.is_staff %}<a class="task3-btn" href="/admin/movies/movie/{{ movie.id }}/change/">Add trailer in Admin</a>{% endif %}{% endif %}
+    </section>
+
+    <section class="task3-section" id="reviews" tabindex="-1" aria-labelledby="reviews-heading">
+        <h2 id="reviews-heading">Viewer Reviews</h2>
+        {% if can_review %}
+            {% if user_review %}<p class="task3-muted">You have already reviewed this movie. You can update your review below.</p>
+            {% else %}<p class="task3-muted">Your completed booking has been verified. Share your review.</p>{% endif %}
+            <form id="review-form" class="task3-form" method="post" action="{% url 'movie_detail' movie.id %}">{% csrf_token %}
+                {{ review_form.non_field_errors }}
+                <label for="id_rating">Your rating (1–10)</label>{{ review_form.rating }}{{ review_form.rating.errors }}
+                <label for="id_title">Review title</label>{{ review_form.title }}{{ review_form.title.errors }}
+                <label for="id_body">Your review</label>{{ review_form.body }}{{ review_form.body.errors }}
+                <button class="task3-btn" type="submit">{% if user_review %}Update Review{% else %}Submit Review{% endif %}</button>
+            </form>
+        {% else %}
+            <div class="task3-review-lock">
+                {% if not user.is_authenticated %}
+                    <p><strong>Reviews are locked.</strong> Sign in, book tickets using this account, attend the show, and have attendance verified.</p>
+                    <a class="task3-btn" href="{% url 'login' %}?next={% url 'movie_detail' movie.id %}">Sign in to review</a>
+                {% elif user_booking_state == "pending" %}
+                    <p><strong>Your booking is awaiting confirmation.</strong> The booking is still pending. Staff must confirm the booking after checking payment. After the show, attendance must also be verified before you can submit a review.</p>
+                {% elif booking_needs_attendance %}
+                    <p><strong>Attendance verification required.</strong> Your confirmed show has ended. Staff must verify attendance before the review form unlocks.</p>
+                {% elif confirmed_upcoming %}
+                    <p><strong>Your booking is confirmed.</strong> After the show ends, staff will verify attendance. Then refresh this page to review.</p>
+                {% else %}
+                    <p><strong>Review eligibility required.</strong> Book this movie while signed in to your CINEBOOK account. After the show ends, staff must verify attendance. Guest bookings cannot be linked automatically to a user account.</p>
+                    <a class="task3-btn" href="{% url 'create_booking' movie.id %}">Book Tickets</a>
+                {% endif %}
+            </div>
+            <p class="task3-muted">The review form will appear here automatically once your account has an eligible, completed and attendance-verified booking.</p>
+        {% endif %}
+
+        {% for review in reviews %}
+        <article class="task3-review">
+            <div class="task3-review-head"><strong>{{ review.user.username }} · ★ {{ review.rating }}/10</strong>
+                {% if review.verified_viewer %}<span class="task3-verified">✓ Verified Viewer</span>{% endif %}
+            </div>
+            {% if review.title %}<h3>{{ review.title }}</h3>{% endif %}
+            <p>{{ review.body|linebreaks }}</p>
+            <small class="task3-muted">{{ review.created_at|date:"M d, Y" }}</small>
+            {% if user.is_authenticated and review.user_id == user.id %}<p><a href="{% url 'edit_review' review.id %}">Edit review</a></p>{% elif user.is_authenticated %}
+            <form method="post" action="{% url 'report_review' review.id %}">{% csrf_token %}<select name="reason" aria-label="Report reason"><option value="spam">Spam</option><option value="abuse">Abusive content</option><option value="spoiler">Unmarked spoiler</option><option value="other">Other</option></select><button class="task3-btn" type="submit">Report</button></form>
+            {% endif %}
+        </article>
+        {% empty %}<p class="task3-muted">No reviews yet. Be the first verified viewer to review this movie.</p>{% endfor %}
+    </section>
+
+    
+    {% if similar_movies %}<section class="task3-section"><h2>Similar Movies</h2><div class="task3-cards">{% for item in similar_movies %}<a class="task3-card" href="{% url 'movie_detail' item.id %}">{% if item.poster %}<img src="{{ item.poster }}" alt="{{ item.title }}">{% endif %}<div><h3>{{ item.title }}</h3><small>★ {{ item.rating }}/10 · {{ item.language }}</small></div></a>{% endfor %}</div></section>{% endif %}
+    {% if trending_movies %}<section class="task3-section"><h2>Trending Movies</h2><div class="task3-cards">{% for item in trending_movies %}<a class="task3-card" href="{% url 'movie_detail' item.id %}">{% if item.poster %}<img src="{{ item.poster }}" alt="{{ item.title }}">{% endif %}<div><h3>{{ item.title }}</h3><small>★ {{ item.rating }}/10</small></div></a>{% endfor %}</div></section>{% endif %}
+    {% if recently_released %}<section class="task3-section"><h2>Recently Released</h2><div class="task3-cards">{% for item in recently_released %}<a class="task3-card" href="{% url 'movie_detail' item.id %}">{% if item.poster %}<img src="{{ item.poster }}" alt="{{ item.title }}">{% endif %}<div><h3>{{ item.title }}</h3><small>{{ item.release_date }}</small></div></a>{% endfor %}</div></section>{% endif %}
+</main>
+</body>
+</html>

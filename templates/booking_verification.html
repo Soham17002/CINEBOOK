@@ -1,0 +1,64 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Booking | CINEBOOK</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="success-wrapper">
+        <div class="success-card">
+            <div class="success-icon">✓</div>
+
+            <h1>CINEBOOK Booking Verification</h1>
+
+            <div class="booking-id-box">
+                <span>BOOKING ID</span>
+                <strong>{{ booking.booking_id }}</strong>
+            </div>
+
+            <div class="booking-details">
+                <div class="detail-row">
+                    <span>Movie</span>
+                    <strong>{{ booking.showtime.movie.title }}</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Theater</span>
+                    <strong>{{ booking.showtime.theater.name }}</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Show Date</span>
+                    <strong>{{ booking.showtime.show_date }}</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Tickets</span>
+                    <strong>{{ booking.total_tickets }}</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Booking Status</span>
+                    <strong>{{ booking.status|title }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Payment</span>
+                    <strong>{% if booking.status == "confirmed" and booking.paid_transaction_id %}Verified · {{ booking.paid_transaction.razorpay_payment_id }}{% else %}Not confirmed{% endif %}</strong>
+                </div>
+            </div>
+
+            <p class="pending-message">
+                {% if booking.status == "confirmed" and booking.paid_transaction_id %}
+                Razorpay payment has been verified and this booking is confirmed. Check attendance at the theatre entry.
+                {% else %}
+                This booking is not valid for entry because successful payment has not been verified.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</body>
+</html>

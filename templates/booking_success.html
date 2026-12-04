@@ -1,0 +1,34 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Booking Status | CINEBOOK</title><link rel="stylesheet" href="{% static 'css/style.css' %}"></head>
+<body><div class="success-wrapper"><div class="success-card">
+  {% if booking.status == "confirmed" %}<div class="success-icon">✓</div><h1>Payment Successful!</h1><p class="success-subtitle">Your Razorpay payment has been verified and your booking is confirmed.</p>
+  {% elif latest_payment and latest_payment.requires_refund %}<div class="success-icon">!</div><h1>Payment Received – Support Required</h1><p class="success-subtitle">A payment was captured after this reservation was released or already paid. No duplicate booking was created. Please contact CINEBOOK support for refund review.</p>
+  {% elif showtime_started %}<div class="success-icon">×</div><h1>Booking Expired</h1><p class="success-subtitle">This show has already started or passed. No payment was verified for this booking, so it cannot be retried. Please choose an upcoming show.</p>
+  {% elif booking.status == "cancelled" %}<div class="success-icon">×</div><h1>Payment Not Completed</h1><p class="success-subtitle">Your reservation was cancelled and the held seats have been released. You can try payment again while seats remain available.</p>
+  {% else %}<div class="success-icon">…</div><h1>Payment Pending</h1>{% if latest_payment.status == "authorized" %}<p class="success-subtitle">Your payment is authorised and waiting for final capture confirmation. Do not pay again. This page will update after Razorpay confirms the final status.</p>{% elif latest_payment.status == "created" %}<p class="success-subtitle">Your payment may still be processing. Do not start another payment while this one is pending. Check this page again shortly; you can reopen the same payment session if you have not submitted payment.</p>{% else %}<p class="success-subtitle">Your seats are temporarily held. Complete payment before the reservation expires.</p>{% endif %}{% endif %}
+  <div class="booking-id-box"><span>YOUR BOOKING ID</span><strong>{{ booking.booking_id }}</strong></div>
+  <h2>Booking Details</h2><div class="booking-details">
+    <div class="detail-row"><span>Movie</span><strong>{{ booking.showtime.movie.title }}</strong></div>
+    <div class="detail-row"><span>Theatre</span><strong>{{ booking.showtime.theater.name }}</strong></div>
+    <div class="detail-row"><span>Show Date</span><strong>{{ booking.showtime.show_date }}</strong></div>
+    <div class="detail-row"><span>Show Time</span><strong>{{ booking.showtime.show_time }}</strong></div>
+    <div class="detail-row"><span>Tickets</span><strong>{{ booking.total_tickets }}</strong></div>
+    <div class="detail-row"><span>Seats</span><strong>{{ booking.seat_numbers|join:", " }}</strong></div>
+    <div class="detail-row"><span>Payment Status</span><strong>{{ latest_payment.status|default:"not started"|title }}</strong></div>
+    {% if latest_payment.razorpay_payment_id %}<div class="detail-row"><span>Transaction ID</span><strong>{{ latest_payment.razorpay_payment_id }}</strong></div>{% endif %}
+  </div>
+  <div class="total-box"><span>Total Amount</span><strong>₹{{ booking.total_amount }}</strong></div>
+  {% if booking.status == "confirmed" %}
+    {% if booking.qr_code %}<div class="booking-qr-box"><h2>Your Booking QR Code</h2><img src="{{ booking.qr_code.url }}" alt="Booking QR Code" width="190" height="190"><p>Show this QR code at the theatre.</p></div>{% endif %}
+    {% if booking.pdf_ticket %}<a href="{% url 'download_booking_ticket' booking.booking_id %}" class="success-home-btn">Download PDF Ticket</a>{% endif %}
+    {% if booking.email_status == "sent" %}<p class="pending-message">Confirmation email sent successfully.</p>{% elif booking.email_attempts < 3 %}<form method="POST" action="{% url 'retry_booking_email' booking.booking_id %}">{% csrf_token %}<button type="submit" class="success-home-btn">Retry Confirmation Email</button></form>{% endif %}
+  {% elif not showtime_started %}
+    {% if not latest_payment or not latest_payment.requires_refund %}
+      {% if latest_payment and latest_payment.status == "created" %}<a href="{% url 'payment_checkout' booking.booking_id latest_payment.pk %}" class="success-home-btn">Continue Payment</a>
+      {% elif not latest_payment or latest_payment.status != "authorized" %}<a href="{% url 'retry_payment' booking.booking_id %}" class="success-home-btn">Retry Payment</a>{% endif %}
+    {% endif %}
+  {% endif %}
+  {% if user.is_authenticated %}<a href="{% url 'profile' %}" class="success-home-btn">View Payment History</a>{% endif %}
+  <a href="{% url 'home' %}" class="success-home-btn">Back to Home</a>
+</div></div></body></html>

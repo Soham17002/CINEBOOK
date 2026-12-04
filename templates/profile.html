@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile & Payments | CINEBOOK</title><link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    .profile-wrap{max-width:1100px;margin:40px auto;padding:20px;color:#f5f5f7}.profile-card{background:#1c1c22;border:1px solid #393942;border-radius:14px;padding:20px;margin:18px 0;overflow-x:auto}
+    .history-table{width:100%;border-collapse:collapse;min-width:700px}.history-table th,.history-table td{text-align:left;padding:12px;border-bottom:1px solid #383842}.history-table th{color:#aaa}.state{font-weight:700;text-transform:capitalize}.muted{color:#aaa}
+    .small-link{color:#ff7179}.profile-top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+<div class="profile-wrap">
+  <div class="profile-top"><div><h1>My CINEBOOK Profile</h1><p class="muted">Your complete booking and payment history</p></div><a href="{% url 'home' %}">Back to movies</a></div>
+  <section class="profile-card"><h2>My Bookings</h2>
+    {% if bookings %}<table class="history-table"><thead><tr><th>Booking ID</th><th>Movie</th><th>Show</th><th>Tickets</th><th>Amount</th><th>Booking status</th><th>Action</th></tr></thead><tbody>
+      {% for booking in bookings %}<tr><td>{{ booking.booking_id }}</td><td>{{ booking.showtime.movie.title }}</td><td>{{ booking.showtime.show_date }} {{ booking.showtime.show_time }}</td><td>{{ booking.total_tickets }}</td><td>₹{{ booking.total_amount }}</td><td class="state">{{ booking.status }}</td><td><a class="small-link" href="{% url 'booking_success' booking.booking_id %}">View</a></td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="muted">You have no bookings yet.</p>{% endif %}
+  </section>
+  <section class="profile-card"><h2>Payment Transactions</h2>
+    {% if payments %}<table class="history-table"><thead><tr><th>Date</th><th>Movie</th><th>Transaction ID</th><th>Razorpay Order ID</th><th>Amount</th><th>Status</th><th>Note</th></tr></thead><tbody>
+      {% for payment in payments %}<tr><td>{{ payment.created_at|date:"d M Y, h:i A" }}</td><td>{{ payment.booking.showtime.movie.title }}</td><td>{{ payment.razorpay_payment_id|default:"—" }}</td><td>{{ payment.razorpay_order_id }}</td><td>₹{{ payment.amount }} {{ payment.currency }}</td><td class="state">{{ payment.status }}</td><td>{% if payment.requires_refund %}Refund review required{% elif payment.error_description %}{{ payment.error_description|truncatechars:70 }}{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="muted">No payment attempts recorded yet.</p>{% endif %}
+  </section>
+</div>
+</body>
+</html>
