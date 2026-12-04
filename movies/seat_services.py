@@ -39,9 +39,13 @@ def expire_showtime_holds(showtime_id):
     released_count = 0
     with transaction.atomic():
         ShowTime.objects.select_for_update().get(pk=showtime_id)
-        stale = list(SeatReservation.objects.select_for_update().filter(
-            showtime_id=showtime_id, status="reserved", reserved_until__lte=now
-        ).select_related("booking"))
+        stale = list(
+            SeatReservation.objects.select_for_update().filter(
+                showtime_id=showtime_id,
+                status="reserved",
+                reserved_until__lte=now
+            )
+        )
         if not stale:
             return 0
         booking_ids = sorted({r.booking_id for r in stale if r.booking_id})
