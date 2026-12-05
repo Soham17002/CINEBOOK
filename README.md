@@ -1,3 +1,14 @@
+## 🚀 Live Demo
+
+**Live Website:** https://cinebook-six-iota.vercel.app/
+
+**GitHub Repository:** https://github.com/Soham17002/CINEBOOK
+
+**Backup Deployment:** https://cinebook-dc35.onrender.com/
+
+## Project Overview
+
+CINEBOOK is a Django-based movie discovery and online ticket booking platform with seat selection, Razorpay payment, PDF ticket generation and QR code verification.
 # CINEBOOK — Tasks 1–6 Final Integrated Source
 
 This package is built from the latest CINEBOOK source archive supplied by the project owner. Task 6 Business Analytics is integrated into the same Django project; it is not a separate demo project.
