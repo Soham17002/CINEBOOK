@@ -5,60 +5,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Booking | CINEBOOK</title>
+
+    <title>Booking Verification | CINEBOOK</title>
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <style>
+        .verification-status {
+            padding: 14px;
+            border-radius: 12px;
+            margin: 20px 0;
+            font-weight: 700;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .verification-status.valid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .verification-status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .verification-status.invalid {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .verification-message {
+            text-align: center;
+            line-height: 1.7;
+            margin: 16px 0;
+        }
+
+        .verification-footer {
+            text-align: center;
+            opacity: .7;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+    </style>
 </head>
+
 <body>
-    <div class="success-wrapper">
-        <div class="success-card">
-            <div class="success-icon">✓</div>
+<div class="success-wrapper">
+    <div class="success-card">
 
-            <h1>CINEBOOK Booking Verification</h1>
+        <h1>CINEBOOK</h1>
+        <h2>Booking Verification</h2>
 
-            <div class="booking-id-box">
-                <span>BOOKING ID</span>
-                <strong>{{ booking.booking_id }}</strong>
-            </div>
-
-            <div class="booking-details">
-                <div class="detail-row">
-                    <span>Movie</span>
-                    <strong>{{ booking.showtime.movie.title }}</strong>
-                </div>
-
-                <div class="detail-row">
-                    <span>Theater</span>
-                    <strong>{{ booking.showtime.theater.name }}</strong>
-                </div>
-
-                <div class="detail-row">
-                    <span>Show Date</span>
-                    <strong>{{ booking.showtime.show_date }}</strong>
-                </div>
-
-                <div class="detail-row">
-                    <span>Tickets</span>
-                    <strong>{{ booking.total_tickets }}</strong>
-                </div>
-
-                <div class="detail-row">
-                    <span>Booking Status</span>
-                    <strong>{{ booking.status|title }}</strong>
-                </div>
-                <div class="detail-row">
-                    <span>Payment</span>
-                    <strong>{% if booking.status == "confirmed" and booking.paid_transaction_id %}Verified · {{ booking.paid_transaction.razorpay_payment_id }}{% else %}Not confirmed{% endif %}</strong>
-                </div>
-            </div>
-
-            <p class="pending-message">
-                {% if booking.status == "confirmed" and booking.paid_transaction_id %}
-                Razorpay payment has been verified and this booking is confirmed. Check attendance at the theatre entry.
-                {% else %}
-                This booking is not valid for entry because successful payment has not been verified.
-                {% endif %}
-            </p>
+        <div class="verification-status {{ verification_status }}">
+            {% if verification_status == "valid" %}
+                VALID BOOKING
+            {% elif verification_status == "pending" %}
+                PAYMENT PENDING
+            {% else %}
+                INVALID BOOKING
+            {% endif %}
         </div>
+
+        <p class="verification-message">
+            {{ verification_message }}
+        </p>
+
+        <div class="booking-id-box">
+            <span>BOOKING ID</span>
+            <strong>{{ booking.booking_id }}</strong>
+        </div>
+
+        <h2>Booking Details</h2>
+
+        <div class="booking-details">
+
+            <div class="detail-row">
+                <span>Movie</span>
+                <strong>{{ booking.showtime.movie.title }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Theatre</span>
+                <strong>{{ booking.showtime.theater.name }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Show Date</span>
+                <strong>{{ booking.showtime.show_date }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Show Time</span>
+                <strong>{{ booking.showtime.show_time }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Tickets</span>
+                <strong>{{ booking.total_tickets }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Seats</span>
+                <strong>
+                    {{ booking.seat_numbers|join:", "|default:"Assigned at venue" }}
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Booking Status</span>
+                <strong>{{ booking.get_status_display }}</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Payment Status</span>
+                <strong>
+                    {% if payment %}
+                        {{ payment.get_status_display }}
+                    {% else %}
+                        Not available
+                    {% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+        {% if payment_verified %}
+            <p class="verification-message">
+                Your Razorpay payment has been successfully captured
+                and linked to this confirmed booking.
+            </p>
+        {% else %}
+            <p class="verification-message">
+                Please contact CINEBOOK support if you believe
+                this verification result is incorrect.
+            </p>
+        {% endif %}
+
+        <div class="verification-footer">
+            CINEBOOK - Official Booking Verification
+        </div>
+
     </div>
+</div>
 </body>
 </html>

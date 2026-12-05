@@ -1203,20 +1203,70 @@ def profile(request):
     return render(request, "profile.html", {"bookings": bookings, "payments": payments})
 
 
+
 def verify_booking(request, booking_id):
+    """Public QR verification endpoint for CINEBOOK tickets."""
     booking = get_object_or_404(
         Booking.objects.select_related(
             "showtime__movie",
-            "showtime__theater"
+            "showtime__theater",
+            "paid_transaction",
         ),
-        booking_id=booking_id
+        booking_id=booking_id,
     )
+
+    payment = booking.paid_transaction
+
+    verification_status = "invalid"
+    verification_message = "This booking is not valid for entry."
+    payment_verified = False
+
+    if booking.status == "cancelled":
+        verification_status = "invalid"
+        verification_message = "This booking has been cancelled."
+
+    elif booking.status == "pending":
+        verification_status = "pending"
+        verification_message = "Payment has not been confirmed. Entry is not permitted."
+
+    elif booking.status == "confirmed" and payment is None:
+        verification_status = "invalid"
+        verification_message = "No verified payment is linked to this booking."
+
+    elif booking.status == "confirmed" and payment.status != "captured":
+        verification_status = "invalid"
+        verification_message = "The linked payment is not captured. Entry is not permitted."
+
+    elif booking.status == "confirmed" and (
+        payment.is_duplicate
+        or payment.requires_refund
+        or payment.refund_status != "none"
+    ):
+        verification_status = "invalid"
+        verification_message = (
+            "This payment has a duplicate or refund-related issue. "
+            "Please contact CINEBOOK support."
+        )
+
+    elif booking.status == "confirmed" and payment.status == "captured":
+        verification_status = "valid"
+        verification_message = (
+            "Payment successfully verified. This booking is confirmed."
+        )
+        payment_verified = True
 
     return render(
         request,
         "booking_verification.html",
-        {"booking": booking}
+        {
+            "booking": booking,
+            "payment": payment,
+            "verification_status": verification_status,
+            "verification_message": verification_message,
+            "payment_verified": payment_verified,
+        },
     )
+
 
 
 def register(request):

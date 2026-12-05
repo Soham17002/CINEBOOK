@@ -580,7 +580,15 @@ class BookingValidationTests(TestCase):
 
 
 @override_settings(
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    STORAGES={
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    },
 )
 class BookingEmailTests(TestCase):
 
@@ -683,6 +691,16 @@ class BookingEmailTests(TestCase):
         )
 
 
+@override_settings(
+    STORAGES={
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    },
+)
 class BookingPdfTicketTests(TestCase):
     def test_pdf_ticket_is_generated_and_saved(self):
         genre = Genre.objects.create(name="PDF Genre")

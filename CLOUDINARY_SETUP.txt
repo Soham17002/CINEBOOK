@@ -1,0 +1,35 @@
+CINEBOOK - Persistent Cloudinary media storage
+
+1. Install dependencies:
+   pip install -r requirements.txt
+
+2. Local development uses FileSystemStorage unless all three variables are
+   configured: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
+
+3. On Render, configure those three Cloudinary variables, plus:
+   CINEBOOK_PUBLIC_BASE_URL=https://YOUR-RENDER-HOST
+   DJANGO_DEBUG=False
+   Keep DJANGO_SECRET_KEY, Razorpay and email credentials in Render settings.
+
+4. Deploy the updated code. No database migration is required for storage.
+
+5. After deployment, run in Render Shell:
+   python manage.py regenerate_booking_artifacts
+
+   This safely regenerates legacy QR/PDF artifacts only for confirmed bookings
+   whose linked payment is captured, non-duplicate, not marked for refund, and
+   has no refund in progress. Already-migrated records are skipped.
+
+6. Test a fresh booking in Razorpay TEST mode. Verify QR, PDF and live booking
+   verification.
+
+Security:
+- Never commit .env or Cloudinary API Secret to GitHub.
+- Keep credentials in Render Environment settings.
+- Never enable DEBUG in production.
+
+Implementation:
+- Uses the official Cloudinary Python SDK, not django-cloudinary-storage.
+- Cloudinary is selected only when all three credentials are configured.
+- QR PNGs use Cloudinary image resources; PDFs use raw resources.
+- Static files remain on WhiteNoise.
