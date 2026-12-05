@@ -710,18 +710,38 @@ def retry_booking_email(request, booking_id):
     return redirect("booking_success", booking_id=booking.booking_id)
 
 
+
 def download_booking_ticket(request, booking_id):
     booking = get_object_or_404(Booking, booking_id=booking_id)
+
     if not _booking_visible_to_request(request, booking) or booking.status != "confirmed":
         raise Http404("Booking not found.")
+
+    # Regenerate legacy local PDFs into Cloudinary storage.
+    if (
+        not booking.pdf_ticket
+        or not str(booking.pdf_ticket.name).startswith("raw:")
+    ):
+        generate_pdf_ticket(booking)
+        booking.refresh_from_db()
+
     if not booking.pdf_ticket:
         raise Http404("Ticket PDF is not available.")
-    return FileResponse(
-        booking.pdf_ticket.open("rb"),
-        as_attachment=True,
-        filename=f"CINEBOOK_{booking.booking_id}.pdf",
-        content_type="application/pdf",
-    )
+
+    try:
+        return FileResponse(
+            booking.pdf_ticket.open("rb"),
+            as_attachment=True,
+            filename=f"CINEBOOK_{booking.booking_id}.pdf",
+            content_type="application/pdf",
+        )
+    except Exception:
+        logger.exception(
+            "PDF download failed for booking %s",
+            booking.booking_id,
+        )
+        raise
+
 
 
 def _complete_paid_booking_artifacts(booking, request=None):
