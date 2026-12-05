@@ -33,3 +33,9 @@ Thumbs.db
 /catalog_fixture.json
 /movies_fixture.json
 /user_fixture.json
+
+# Generated files and database exports
+/staticfiles/
+/catalog_fixture.json
+/movies_fixture.json
+/user_fixture.json
